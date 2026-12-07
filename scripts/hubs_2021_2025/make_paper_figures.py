@@ -39,6 +39,7 @@ INK, INK2, GRID = "#191919", "#666666", "#e3e3e3"
 SEQ = LinearSegmentedColormap.from_list("blue_seq", ["#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"])
 DIV = LinearSegmentedColormap.from_list("blue_red", ["#0f4a96", "#519ced", "#efefef", "#f08a8b", "#b3201f"])
 UMOL = 1e6
+RNG_J = np.random.default_rng(1)
 
 mpl.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8.5, "axes.titlesize": 9, "axes.labelsize": 8.5,
@@ -245,24 +246,34 @@ def fig5_by_year(h6, out):
     save(fig, out, "fig5_enhancement_by_year")
 
 
-def fig6_forest(h1, out):
+def fmt_p(p):
+    return "p < 0.001" if p < 0.001 else (f"p = {p:.3f}" if p < 0.05 else f"p = {p:.2f}")
+
+
+def fig6_forest(h1, cal, out):
+    """Cross-sectional estimates with 95% CIs calibrated by the spatial null simulation
+    (calibrated_tests.py): CI = coef +/- t*_cal x SE_cluster, t*_cal = 95th percentile of |t| under the null."""
     pct = lambda v: 100 * (np.exp(v) - 1)
     hubs = ["Stockholm", "Turku", "Naantali", "Mariehamn"]
-    specs = [("0–120 km", "H1 NO2 decay from hub (per 10 km)", "{h}"),
-             ("0–60 km", "H1 NO2 decay from hub, 0-60 km (per 10 km)", "{h}"),
-             ("west sector", "H1 NO2 decay from hub, by sector (per 10 km)", "{h} west"),
-             ("east sector", "H1 NO2 decay from hub, by sector (per 10 km)", "{h} east")]
+    c = cal.set_index(["test", "sample"])
+    tc, pc = "t_crit_95_calibrated__L fitted", "p_calibrated__L fitted"
+    specs = [("0–120 km", "H1 NO2 decay from hub (per 10 km)", "{h}", "H1 decay 0-120 km"),
+             ("0–60 km", "H1 NO2 decay from hub, 0-60 km (per 10 km)", "{h}", "H1 decay 0-60 km"),
+             ("west sector", "H1 NO2 decay from hub, by sector (per 10 km)", "{h} west", "H1 decay west"),
+             ("east sector", "H1 NO2 decay from hub, by sector (per 10 km)", "{h} east", "H1 decay east")]
     pooled = h1[h1.period.str.startswith("pooled")]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 3.6), gridspec_kw={"width_ratios": [1.05, 1]})
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 3.8), gridspec_kw={"width_ratios": [1.05, 1]})
     y, ticks, labs = 0, [], []
     for h in hubs:
-        for lab, t, smp in specs:
+        for lab, t, smp, ct in specs:
             r = pooled[(pooled.test == t) & (pooled["sample"] == smp.format(h=h))]
-            if not len(r):
+            if not len(r) or (ct, h) not in c.index:
                 continue
-            r = r.iloc[0]
-            a.plot([pct(r.ci95_low), pct(r.ci95_high)], [y, y], color=COL[h], lw=1.4)
-            a.plot(pct(r.coef), y, MRK[h], color=COL[h], ms=5, mec="white", mew=0.7)
+            r, k = r.iloc[0], c.loc[(ct, h)]
+            lo_, hi_ = r.coef - k[tc] * r.se_cluster, r.coef + k[tc] * r.se_cluster
+            sig = k[pc] < 0.05
+            a.plot([pct(lo_), pct(hi_)], [y, y], color=COL[h], lw=1.4)
+            a.plot(pct(r.coef), y, MRK[h], ms=5, mfc=COL[h] if sig else "white", mec=COL[h], mew=1.0)
             ticks.append(y)
             labs.append(f"{h} · {lab}" if lab == "0–120 km" else lab)
             y -= 1
@@ -270,43 +281,141 @@ def fig6_forest(h1, out):
     a.axvline(0, color=INK2, lw=0.7)
     a.set_yticks(ticks, labs, fontsize=7)
     a.grid(axis="y", visible=False)
-    a.set_xlabel("NO₂ change per 10 km from hub (%)")
-    a.set_title("(a) Distance decay (95% CI, block-clustered)", loc="left", color=INK)
+    a.set_xlabel("NO₂ change per 10 km from hub (%)\nfilled = calibrated p < 0.05")
+    a.set_title("(a) Distance decay, calibrated 95% CI", loc="left", color=INK)
 
-    vs = [("Region + year FE", "H4 NO2 vs vessel density (region+year FE)", "cell mean, 2022-2024"),
-          ("+ distance to hub", "H4 NO2 vs vessel density (region+year FE + distance to hub)", "cell mean, 2022-2024"),
-          ("Stockholm region", "H4 NO2 vs vessel density (year FE + distance), by region", "cell mean, 2022-2024 | Stockholm"),
-          ("Turku region", "H4 NO2 vs vessel density (year FE + distance), by region", "cell mean, 2022-2024 | Turku"),
-          ("Mariehamn region", "H4 NO2 vs vessel density (year FE + distance), by region", "cell mean, 2022-2024 | Mariehamn"),
-          ("All cells", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "all cells with monthly cell-mean vd"),
-          ("Stockholm region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Stockholm"),
-          ("Turku region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Turku"),
-          ("Mariehamn region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Mariehamn")]
+    vs = [("Region + year FE", "H4 NO2 vs vessel density (region+year FE)", "cell mean, 2022-2024", ("H4 NO2 ~ vessel density", "region+year FE")),
+          ("+ distance to hub", "H4 NO2 vs vessel density (region+year FE + distance to hub)", "cell mean, 2022-2024", ("H4 NO2 ~ vessel density", "+ distance")),
+          ("All cells", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "all cells with monthly cell-mean vd", None),
+          ("Stockholm region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Stockholm", None),
+          ("Turku region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Turku", None),
+          ("Mariehamn region", "H5 monthly within-cell: NO2 vs vessel density (cell + year-month FE)", "Mariehamn", None)]
     ticks, labs = [], []
-    for i, (lab, t, smp) in enumerate(vs):
+    for i, (lab, t, smp, ck) in enumerate(vs):
         r = h1[(h1.test == t) & (h1["sample"] == smp)].iloc[0]
-        yy = -i - (1.3 if i >= 5 else 0)
-        sig = r.p_wild < 0.05
-        a2 = b
-        a2.plot([pct(r.ci95_low), pct(r.ci95_high)], [yy, yy], color=INK, lw=1.3)
-        a2.plot(pct(r.coef), yy, "o", ms=5, mfc=INK if sig else "white", mec=INK, mew=1.0)
-        a2.annotate("p < 0.001" if r.p_wild < 0.001 else (f"p = {r.p_wild:.3f}" if r.p_wild < 0.05 else f"p = {r.p_wild:.2f}"), (pct(r.ci95_high), yy), xytext=(4, 0), textcoords="offset points",
-                    va="center", fontsize=6.5, color=INK2)
+        yy = -i - (1.3 if i >= 2 else 0)
+        if ck is not None:
+            k = c.loc[ck]
+            lo_, hi_, p = r.coef - k[tc] * r.se_cluster, r.coef + k[tc] * r.se_cluster, k[pc]
+        else:
+            lo_, hi_, p = r.ci95_low, r.ci95_high, r.p_cluster
+        b.plot([pct(lo_), pct(hi_)], [yy, yy], color=INK, lw=1.3)
+        b.plot(pct(r.coef), yy, "o", ms=5, mfc=INK if p < 0.05 else "white", mec=INK, mew=1.0)
+        b.annotate(fmt_p(p), (pct(hi_), yy), xytext=(4, 0), textcoords="offset points", va="center", fontsize=6.5, color=INK2)
         ticks.append(yy)
         labs.append(lab)
     b.axvline(0, color=INK2, lw=0.7)
     b.set_yticks(ticks, labs, fontsize=7)
     b.grid(axis="y", visible=False)
-    b.set_xlabel("NO₂ change per log-unit vessel density (%)")
-    b.set_title("(b) NO₂ and EMODnet vessel density", loc="left", color=INK)
-    for yy, txt in ((0.75, "Cross-sectional, cell-year 2022–2024"), (-5.45, "Within-cell, monthly 2022–2024")):
+    for yy, txt in ((0.75, "Cross-sectional, cell-year (calibrated)"), (-2.45, "Within-cell, monthly (block-clustered)")):
         b.text(0.02, yy, txt, transform=b.get_yaxis_transform(), fontsize=7, color=INK, style="italic", va="center")
-    b.set_ylim(-9.7, 1.3)
-    b.set_xlabel("NO₂ change per log-unit vessel density (%)\nfilled = wild-bootstrap p < 0.05; labels = wild p")
+    b.set_ylim(-6.8, 1.3)
+    b.set_xlabel("NO₂ change per log-unit vessel density (%)\nfilled = p < 0.05")
+    b.set_title("(b) NO₂ and EMODnet vessel density, 2022–2024", loc="left", color=INK)
     x0, x1 = b.get_xlim()
     b.set_xlim(x0, x1 + 0.25 * (x1 - x0))
     fig.tight_layout(w_pad=1.5)
     save(fig, out, "fig6_effect_estimates")
+
+
+def fig7_wind(c1, prof, pl, out):
+    hubs = ["Stockholm", "Turku", "Naantali", "Mariehamn"]
+    fig = plt.figure(figsize=(7.2, 5.0))
+    gs = fig.add_gridspec(2, 4, height_ratios=[1.0, 1.0], hspace=0.65, wspace=0.12)
+    a = fig.add_subplot(gs[0, :])
+    s = c1[c1.season == "AprSep"].set_index("hub")
+    v = pl.downwind_minus_upwind_umol.values
+    xp = 4.6 + RNG_J.uniform(-0.22, 0.22, len(v))
+    a.scatter(xp, v, s=9, color="#b8b8b8", edgecolor="none", zorder=2)
+    a.plot([4.3, 4.9], [np.median(v)] * 2, color=INK2, lw=1.2, zorder=3)
+    for i, h in enumerate(hubs):
+        r = s.loc[h]
+        a.plot([i, i], [r.lo, r.hi], color=COL[h], lw=1.6, zorder=3)
+        a.plot(i, r.downwind_minus_upwind_umol, MRK[h], ms=7, mfc=COL[h], mec="white", mew=0.9, zorder=4)
+        a.annotate(f"{r.downwind_minus_upwind_umol:+.1f}", (i, r.hi), xytext=(0, 4), textcoords="offset points",
+                   ha="center", fontsize=7, color=INK)
+    a.axhline(0, color=INK2, lw=0.7)
+    a.set_xticks(list(range(4)) + [4.6], hubs + [f"{len(v)} background\npoints (placebo)"])
+    a.grid(axis="x", visible=False)
+    a.set_xlim(-0.5, 5.1)
+    a.set_ylabel("Downwind − upwind NO₂\n(µmol m⁻², 10–60 km)")
+    a.set_title("(a) NO₂ excess when an area is downwind of the hub vs the same area upwind (Apr–Sep, 95% CI)",
+                loc="left", color=INK)
+    axs = [fig.add_subplot(gs[1, k]) for k in range(4)]
+    for ax, h in zip(axs, hubs):
+        p = prof[prof.hub == h]
+        for pos, ls, mf in (("down", "-", True), ("up", (0, (3, 2)), False)):
+            q = p[p.pos == pos].sort_values("bin")
+            ax.plot(q.bin, q["mean"], ls=ls, color=COL[h], lw=1.5, marker=MRK[h], ms=3.5,
+                    mfc=COL[h] if mf else "white", mec=COL[h], mew=0.9)
+        ax.axhline(0, color=INK2, lw=0.6)
+        ax.set_title(h, loc="left", color=INK, fontsize=8.5)
+        ax.set_xticks([15, 35, 55])
+        ax.set_xlabel("Distance (km)")
+        if ax is not axs[0]:
+            ax.tick_params(labelleft=False)
+    lo_ = min(ax.get_ylim()[0] for ax in axs)
+    hi_ = max(ax.get_ylim()[1] for ax in axs)
+    for ax in axs:
+        ax.set_ylim(lo_, hi_)
+    axs[0].set_ylabel("NO₂ minus ring\n(µmol m⁻²)")
+    from matplotlib.lines import Line2D
+    axs[-1].legend(handles=[Line2D([], [], color=INK2, lw=1.5, marker="o", ms=3.5, label="downwind"),
+                            Line2D([], [], color=INK2, lw=1.5, ls=(0, (3, 2)), marker="o", ms=3.5, mfc="white", label="upwind")],
+                   loc="upper right", fontsize=6.5, handlelength=2.2)
+    fig.text(0.01, 0.47, "(b) NO₂ by distance in cells downwind (within ±30°) and upwind of the hub, relative to the same-day 60–120 km ring",
+             fontsize=9, color=INK, ha="left")
+    save(fig, out, "fig7_wind_test")
+
+
+def fig8_ports(prof, p2, out):
+    ports = ["Turku", "Naantali", "Mariehamn"]
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    fig = plt.figure(figsize=(7.2, 4.6))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1, 0.9], hspace=0.7, wspace=0.15)
+    axs = [fig.add_subplot(gs[0, k]) for k in range(3)]
+    arr = prof[prof.metric == "arrivals"]
+    for ax, pt in zip(axs, ports):
+        for grp, ls, mf in (("ferry", "-", True), ("cargo", (0, (3, 2)), False)):
+            r = arr[(arr.port == pt) & (arr.group == grp)]
+            if not len(r):
+                continue
+            v = r[days].values[0].astype(float)
+            if np.nanmean(v[:5]) < 0.3:  # too few calls/day for a meaningful profile (Mariehamn cargo)
+                continue
+            ax.plot(range(7), v / np.nanmean(v[:5]), ls=ls, color=COL[pt], lw=1.5, marker=MRK[pt], ms=4,
+                    mfc=COL[pt] if mf else "white", mec=COL[pt], mew=0.9)
+            ax.annotate(f"{grp} ({np.nanmean(v[:5]):.1f}/day)", (6, v[6] / np.nanmean(v[:5])), xytext=(-2, 6 if grp == "ferry" else -10),
+                        textcoords="offset points", ha="right", fontsize=6.5, color=INK2)
+        ax.axhline(1, color=INK2, lw=0.6)
+        ax.axvspan(4.5, 6.5, color="#f2f2f2", zorder=0, lw=0)
+        ax.set_xticks(range(7), ["M", "T", "W", "T", "F", "S", "S"])
+        ax.grid(axis="x", visible=False)
+        ax.set_ylim(0.3, 1.6)
+        ax.set_title(pt, loc="left", color=INK, fontsize=8.5)
+        if ax is not axs[0]:
+            ax.tick_params(labelleft=False)
+    axs[0].set_ylabel("Port calls per day\n÷ workday mean")
+    fig.text(0.01, 0.95, "(a) Port arrivals by weekday, 2021–2025 (holidays excluded; Digitraffic port calls)", fontsize=9, color=INK)
+    b = fig.add_subplot(gs[1, :])
+    d = p2[p2.season == "AprSep"]
+    for i, pt in enumerate(ports):
+        for j, (mdl, mf) in enumerate((("day type only", True), ("+ ferry & cargo hours 06-14", False))):
+            r = d[(d.hub == pt) & (d.model == mdl)].iloc[0]
+            yy = -(i * 2.6 + j)
+            b.plot([r.sunday_coef_umol - 1.96 * r.sunday_se, r.sunday_coef_umol + 1.96 * r.sunday_se], [yy, yy], color=COL[pt], lw=1.4)
+            b.plot(r.sunday_coef_umol, yy, MRK[pt], ms=6, mfc=COL[pt] if mf else "white", mec=COL[pt], mew=1.0)
+            b.text(1.6, yy, f"{pt} · {'without' if j == 0 else 'with'} port activity: {r.sunday_coef_umol:+.2f} ({fmt_p(r.sunday_p)})",
+                   va="center", fontsize=7, color=INK)
+    b.axvline(0, color=INK2, lw=0.7)
+    b.set_yticks([])
+    b.grid(axis="y", visible=False)
+    b.spines["left"].set_visible(False)
+    b.set_xlim(-3.6, 6.4)
+    b.set_xlabel("Sunday change in hub NO₂ enhancement (µmol m⁻², Apr–Sep, 95% CI, HAC)")
+    b.set_title("(b) Sunday NO₂ drop without and with each day's ferry and cargo hours at berth (06–14 local) as controls",
+                loc="left", color=INK)
+    save(fig, out, "fig8_port_activity")
 
 
 CAPTIONS = """# Figure captions (draft)
@@ -332,11 +441,26 @@ Colour scale clipped at 0.8–1.2.
 **Fig. 5** Near-hub (≤ 15 km) ÷ ring (60–120 km) NO₂ by year, April–September. Labels give the linear trend
 and its p-value (5 points, df = 3).
 
-**Fig. 6** (a) Pooled distance-decay slopes (year fixed effects) with 95% CIs from SEs clustered on
-0.5° × 0.25° blocks. (b) Association between log(1 + vessel density) and log NO₂: cross-sectional cell-year
-models (2022–2024; region and year fixed effects, then adding distance to hub, then by region) and the monthly
-within-cell model (cell and year-month fixed effects). Filled markers: restricted wild cluster bootstrap
-p < 0.05.
+**Fig. 6** (a) Pooled distance-decay slopes (year fixed effects). 95% CIs are calibrated by a spatial null
+simulation (`calibrated_tests.py`): coefficient ± t*·SE, where SE is clustered on 0.5° × 0.25° blocks and t* is the
+95th percentile of |t| over 2,000 simulated NO₂ fields with the observed spatial correlation (L ≈ 32 km) and no hub
+effect. Filled markers: calibrated p < 0.05. (b) log(1 + vessel density) vs log NO₂. Cross-sectional cell-year
+models (2022–2024, region and year fixed effects, then adding distance to hub) use the same calibration. The monthly
+within-cell models (cell and year-month fixed effects) use block-clustered CIs and p.
+
+**Fig. 7** Wind test, April–September 2021–2025. (a) For each hub, the 10–60 km annulus is split into eight 45°
+sectors. Each sector's daily NO₂, minus the same day's 60–120 km ring mean, is compared between days when the sector
+is downwind of the hub (ERA5-Land 10 m wind at 11 UTC, ±22.5°, ≥ 2 m s⁻¹) and days when it is upwind, then averaged
+over sectors. 95% CI: week-block bootstrap. Grey points: the same statistic at 86 background locations ≥ 60 km from
+every hub, with hub cells excluded (placebo); bar = median. (b) NO₂ minus the same-day ring, by 10 km distance bin,
+for cells within ±30° of downwind and of upwind.
+
+**Fig. 8** Port activity, Fintraffic Digitraffic port calls (Portnet) 2021–2025. (a) Mean arrivals per weekday
+divided by the Monday–Friday mean, for passenger/car/rail ferries (solid) and cargo vessels (dashed: ro-ro, container,
+bulk, general cargo, tankers); national holidays excluded. Mariehamn cargo (0.15 calls/day) is not shown. (b) Sunday
+coefficient of the daily hub NO₂ enhancement (NRTI, ≤ 15 km minus the 60–120 km ring) from OLS with month and year
+fixed effects and wind speed (Newey–West SEs, 7 lags), without (filled) and with (open) that day's ferry and cargo
+vessel-hours at berth between 06:00 and 14:00 local time.
 """
 
 
@@ -360,7 +484,13 @@ def main():
     fig3_weekly(daily, out)
     fig4_sunday_map(sr, lnd, out)
     fig5_by_year(h6, out)
-    fig6_forest(h1, out)
+    an = run / "analysis"
+    fig6_forest(h1, pd.read_csv(an / "model_checks/M5_calibrated_pvalues.csv"), out)
+    fig7_wind(pd.read_csv(an / "extra_checks/C1_wind_downwind_minus_upwind.csv"),
+              pd.read_csv(an / "extra_checks/C1_wind_distance_profile_AprSep.csv"),
+              pd.read_csv(an / "extra_checks/C1b_wind_placebo_background_points.csv"), out)
+    fig8_ports(pd.read_csv(an / "port_activity/P1_weekday_profile.csv"),
+               pd.read_csv(an / "port_activity/P2_sunday_effect_with_port_controls.csv"), out)
     (out / "FIGURE_CAPTIONS.md").write_text(CAPTIONS.format(run=run))
     (out / "figures_meta.json").write_text(json.dumps({"hub_colors": COL, "basemap": "Natural Earth 10 m land"}, indent=1))
 

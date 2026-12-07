@@ -123,7 +123,7 @@ def main():
             for lab, f in (("day type only", base), ("+ ferry & cargo hours 06-14", base + " + ferry_h + cargo_h")):
                 m = smf.ols(f, data=d).fit(cov_type="HAC", cov_kwds={"maxlags": 7})
                 t = "C(daytype, Treatment('workday'))[T.sunday]"
-                rows.append({"hub": hub, "port": loc, "season": season, "model": lab, "sunday_coef_umol": m.params[t], "sunday_p": m.pvalues[t],
+                rows.append({"hub": hub, "port": loc, "season": season, "model": lab, "sunday_coef_umol": m.params[t], "sunday_se": m.bse[t], "sunday_p": m.pvalues[t],
                              "cargo_h_coef": m.params.get("cargo_h", np.nan), "cargo_h_p": m.pvalues.get("cargo_h", np.nan),
                              "ferry_h_coef": m.params.get("ferry_h", np.nan), "ferry_h_p": m.pvalues.get("ferry_h", np.nan),
                              "n": int(m.nobs)})

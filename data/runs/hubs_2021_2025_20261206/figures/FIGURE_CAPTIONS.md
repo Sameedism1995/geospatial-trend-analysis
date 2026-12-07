@@ -21,8 +21,23 @@ Colour scale clipped at 0.8–1.2.
 **Fig. 5** Near-hub (≤ 15 km) ÷ ring (60–120 km) NO₂ by year, April–September. Labels give the linear trend
 and its p-value (5 points, df = 3).
 
-**Fig. 6** (a) Pooled distance-decay slopes (year fixed effects) with 95% CIs from SEs clustered on
-0.5° × 0.25° blocks. (b) Association between log(1 + vessel density) and log NO₂: cross-sectional cell-year
-models (2022–2024; region and year fixed effects, then adding distance to hub, then by region) and the monthly
-within-cell model (cell and year-month fixed effects). Filled markers: restricted wild cluster bootstrap
-p < 0.05.
+**Fig. 6** (a) Pooled distance-decay slopes (year fixed effects). 95% CIs are calibrated by a spatial null
+simulation (`calibrated_tests.py`): coefficient ± t*·SE, where SE is clustered on 0.5° × 0.25° blocks and t* is the
+95th percentile of |t| over 2,000 simulated NO₂ fields with the observed spatial correlation (L ≈ 32 km) and no hub
+effect. Filled markers: calibrated p < 0.05. (b) log(1 + vessel density) vs log NO₂. Cross-sectional cell-year
+models (2022–2024, region and year fixed effects, then adding distance to hub) use the same calibration. The monthly
+within-cell models (cell and year-month fixed effects) use block-clustered CIs and p.
+
+**Fig. 7** Wind test, April–September 2021–2025. (a) For each hub, the 10–60 km annulus is split into eight 45°
+sectors. Each sector's daily NO₂, minus the same day's 60–120 km ring mean, is compared between days when the sector
+is downwind of the hub (ERA5-Land 10 m wind at 11 UTC, ±22.5°, ≥ 2 m s⁻¹) and days when it is upwind, then averaged
+over sectors. 95% CI: week-block bootstrap. Grey points: the same statistic at 86 background locations ≥ 60 km from
+every hub, with hub cells excluded (placebo); bar = median. (b) NO₂ minus the same-day ring, by 10 km distance bin,
+for cells within ±30° of downwind and of upwind.
+
+**Fig. 8** Port activity, Fintraffic Digitraffic port calls (Portnet) 2021–2025. (a) Mean arrivals per weekday
+divided by the Monday–Friday mean, for passenger/car/rail ferries (solid) and cargo vessels (dashed: ro-ro, container,
+bulk, general cargo, tankers); national holidays excluded. Mariehamn cargo (0.15 calls/day) is not shown. (b) Sunday
+coefficient of the daily hub NO₂ enhancement (NRTI, ≤ 15 km minus the 60–120 km ring) from OLS with month and year
+fixed effects and wind speed (Newey–West SEs, 7 lags), without (filled) and with (open) that day's ferry and cargo
+vessel-hours at berth between 06:00 and 14:00 local time.
