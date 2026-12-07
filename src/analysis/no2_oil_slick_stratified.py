@@ -16,7 +16,7 @@ Outputs:
 
 Run:
   python3 src/analysis/no2_oil_slick_stratified.py \\
-    --input final_run_stockholm_fixed_20260505_1356/processed/features_ml_ready.parquet
+    --input archive/AUTHORITATIVE_FINAL_RUN_20260510/run/processed/final_run_stockholm_fixed_20260505_1356/features_ml_ready.parquet
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def main() -> int:
     p.add_argument(
         "--input",
         type=Path,
-        default=PROJECT_ROOT / "final_run_stockholm_fixed_20260505_1356" / "processed" / "features_ml_ready.parquet",
+        default=PROJECT_ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed" / "final_run_stockholm_fixed_20260505_1356" / "features_ml_ready.parquet",
     )
     args = p.parse_args()
     inp = args.input if args.input.is_absolute() else PROJECT_ROOT / args.input

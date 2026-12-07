@@ -37,7 +37,7 @@ import pandas as pd
 LOGGER = logging.getLogger("anomaly_audit_fix")
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INPUT = ROOT / "final_run" / "processed" / "features_ml_ready.parquet"
+DEFAULT_INPUT = ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed" / "features_ml_ready.parquet"
 DEFAULT_OUTPUT_ROOT = ROOT / "final_run_cleaned"
 
 OIL_FEATURES = ["oil_slick_probability_t", "detection_score", "oil_slick_count_t"]

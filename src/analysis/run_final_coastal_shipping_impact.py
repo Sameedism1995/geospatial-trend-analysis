@@ -6,7 +6,7 @@ Does not overwrite prior hub/port-distance runs — writes only under
 `outputs/{reports,figures,visualizations}/run_final_coastal_shipping_impact/`.
 
 Default input (project root):
-  final_run_stockholm_fixed_20260505_1356/processed/features_ml_ready.parquet
+  archive/AUTHORITATIVE_FINAL_RUN_20260510/run/processed/final_run_stockholm_fixed_20260505_1356/features_ml_ready.parquet
 
 Run:
   python3 src/analysis/run_final_coastal_shipping_impact.py
@@ -393,9 +393,9 @@ def write_md(path: Path, body: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     default_data = (
-        _ROOT / "final_run_stockholm_fixed_20260505_1356" / "processed" / "features_ml_ready.parquet"
+        _ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed" / "final_run_stockholm_fixed_20260505_1356" / "features_ml_ready.parquet"
     )
-    legacy = _ROOT / "processed" / "final_run_stockholm_fixed_20260505_1356" / "features_ml_ready.parquet"
+    legacy = _ROOT / "processed" / "features_ml_ready.parquet"
 
     p = argparse.ArgumentParser(
         description="Coastal shipping impact — final thesis run",

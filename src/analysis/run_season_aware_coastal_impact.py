@@ -228,7 +228,7 @@ def main() -> int:
     ap.add_argument(
         "--input",
         type=Path,
-        default=_ROOT / "final_run_stockholm_fixed_20260505_1356" / "processed" / "features_ml_ready.parquet",
+        default=_ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed" / "final_run_stockholm_fixed_20260505_1356" / "features_ml_ready.parquet",
     )
     ap.add_argument("--ne-cache", type=Path, default=_ROOT / "data" / "aux" / "natural_earth_coast_cache")
     args = ap.parse_args()
