@@ -41,3 +41,21 @@ bulk, general cargo, tankers); national holidays excluded. Mariehamn cargo (0.15
 coefficient of the daily hub NO₂ enhancement (NRTI, ≤ 15 km minus the 60–120 km ring) from OLS with month and year
 fixed effects and wind speed (Newey–West SEs, 7 lags), without (filled) and with (open) that day's ferry and cargo
 vessel-hours at berth between 06:00 and 14:00 local time.
+
+**Fig. 9. NO₂ from ships carried onto the coast.**
+- **Method:** daily TROPOMI NO₂ (NRTI, Apr–Sep 2021–2025) in each 0.1° cell is regressed on two upwind exposures.
+  - Upwind ship traffic: EMODnet vessel density 2021–2024.
+  - Upwind land emissions: EDGAR v8.1 NOx 2022 excluding shipping.
+  - Each source is weighted by angle from straight upwind (σ = 20°) and by distance, with a 3 h lifetime at that
+    day's ERA5-Land wind speed (from the nearest hub).
+  - Fixed effects for each cell and for each day × region; SEs clustered by week.
+- **Main coefficient:** t = 11.0, with permutation p = 0.005 (0 of 200 wind-shuffled runs as large).
+- **Model comparison:** with both ship maps in one model, EMODnet keeps the effect (t = 10.7) while EDGAR shipping drops
+  to t = −1.8.
+- **(a)** Mean ship NO₂ arriving at each cell, i.e. coefficient × that day's upwind ship exposure, averaged over the
+  sample days. White areas are more than 120 km from every hub.
+- **(b)** Ship share of total NO₂ by area type, from WorldCover land fraction: open sea < 5%, coast 5–50% and 50–95%
+  land, inland > 95%.
+- **(c)** Ship NO₂ within 15 km of each hub, with 95% CI and the share of the hub's mean NO₂.
+- **Caveat:** this captures only NO₂ advected from outside each cell. Ships at berth within the hub's own cell are not
+  separable from the city.
