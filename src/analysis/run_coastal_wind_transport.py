@@ -69,7 +69,7 @@ VIZ = _ROOT / "outputs" / "visualizations" / RUN
 INTERPRET_MD = _ROOT / "outputs" / "reports" / "coastal_wind_transport_interpretation.md"
 
 LINKED_PATH = _ROOT / "outputs/reports/run_nearest_land_ndvi_linkage/nearest_land_ndvi_linked_dataset.parquet"
-DEFAULT_BASE = _ROOT / "final_run_stockholm_fixed_20260505_1356/processed/features_ml_ready.parquet"
+DEFAULT_BASE = _ROOT / "archive/AUTHORITATIVE_FINAL_RUN_20260510/run/processed/final_run_stockholm_fixed_20260505_1356/features_ml_ready.parquet"
 COAST_KM = 30.0
 BANDS = ["0-3 km", "3-7 km", "7-15 km", "15-30 km"]
 COS_45 = math.cos(math.radians(45.0))

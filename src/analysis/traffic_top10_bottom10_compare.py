@@ -8,8 +8,8 @@ Outputs a CSV summary (means, tests, effect sizes) and a 3-panel figure.
 Run:
     python3 src/analysis/traffic_top10_bottom10_compare.py
     python3 src/analysis/traffic_top10_bottom10_compare.py \\
-        --input final_run_stockholm_fixed_20260505_1356/processed/features_ml_ready.parquet \\
-        --out-root final_run_stockholm_fixed_20260505_1356
+        --input archive/AUTHORITATIVE_FINAL_RUN_20260510/run/processed/final_run_stockholm_fixed_20260505_1356/features_ml_ready.parquet \\
+        --out-root outputs
 """
 
 from __future__ import annotations

@@ -193,7 +193,10 @@ def main() -> None:
     reports_csv = sum(1 for _ in (ROOT / "outputs" / "reports").rglob("*.csv"))
     reports_md = sum(1 for _ in (ROOT / "outputs" / "reports").rglob("*.md"))
     n_eda = len(list((ROOT / "outputs" / "eda").glob("*.png"))) if (ROOT / "outputs" / "eda").is_dir() else 0
-    n_pre = sum(1 for _ in (ROOT / "outputs" / "preprocessing_diagnostics").rglob("*.png"))
+    _pre_dir = ROOT / "outputs" / "preprocessing_diagnostics"
+    if not _pre_dir.is_dir():
+        _pre_dir = ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "outputs" / "visualizations" / "preprocessing_diagnostics"
+    n_pre = sum(1 for _ in _pre_dir.rglob("*.png"))
 
     summary_stats_path = TABLES / "chapter_5_1_dataset_core_statistics.csv"
     pd.DataFrame(

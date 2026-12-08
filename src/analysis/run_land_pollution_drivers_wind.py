@@ -376,7 +376,7 @@ def main() -> int:
     base = Path(
         args.input
         if args.input
-        else _ROOT / "final_run_stockholm_fixed_20260505_1356/processed/features_ml_ready.parquet"
+        else _ROOT / "archive/AUTHORITATIVE_FINAL_RUN_20260510/run/processed/final_run_stockholm_fixed_20260505_1356/features_ml_ready.parquet"
     )
     if not base.is_file():
         print(f"[FATAL] missing {base}")

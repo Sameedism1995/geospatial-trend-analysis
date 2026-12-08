@@ -54,6 +54,12 @@ EXPANDED_FEATURES_PARQUET = (
     ROOT / "processed" / "run_stockholm_grid_expanded"
     / "features_ml_ready_stockholm_expanded.parquet"
 )
+if not EXPANDED_FEATURES_PARQUET.exists():
+    # Regenerate with src/analysis/expand_grid_for_stockholm.py; otherwise use the archived copy.
+    EXPANDED_FEATURES_PARQUET = (
+        ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed"
+        / "run_stockholm_grid_expanded" / "features_ml_ready_stockholm_expanded.parquet"
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -33,7 +33,7 @@ import pandas as pd
 LOGGER = logging.getLogger("repair_sources")
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INPUT = ROOT / "final_run" / "processed" / "features_ml_ready.parquet"
+DEFAULT_INPUT = ROOT / "archive" / "AUTHORITATIVE_FINAL_RUN_20260510" / "run" / "processed" / "features_ml_ready.parquet"
 DEFAULT_OUTPUT_ROOT = ROOT / "final_run_repaired_sources"
 EMODNET_WMS = "https://ows.emodnet-humanactivities.eu/wms?service=WMS&request=GetCapabilities"
 
